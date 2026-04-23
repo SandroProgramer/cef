@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        * { box-sizing: border-box; -webkit-user-select: none; outline: none; }
+        
+        body, html { 
+            margin: 0; 
+            padding: 0; 
+            height: 100%; 
+            overflow: hidden; 
+            background-color: #0d0e14; 
+            font-family: 'Sylfaen', sans-serif; 
+            display: flex;
+            align-items: center;
+            justify-content: flex-start; /* ფანჯარას წევს მარცხნივ */
+            padding-left: 80px;          /* მარცხენა კიდიდან დაშორება */
+            color: white; 
+        }
+
+        /* Registration Window (მარცხნივ) */
+        .wrapper { 
+            width: 400px; 
+            background: rgba(18, 19, 27, 0.95); 
+            padding: 45px; 
+            border-radius: 20px; 
+            border: 1px solid rgba(37, 99, 235, 0.2); 
+            box-shadow: 0 20px 80px rgba(0,0,0,0.8);
+            text-align: center;
+            z-index: 2;
+        }
+
+        /* სკინის კონტეინერი (მარჯვნივ) */
+        .character-container {
+            position: fixed; /* ეკრანის მიმართ ფიქსირდება */
+            bottom: 0;       /* ბოლომდე ქვემოთ */
+            right: 100px;    /* მარჯვენა მხარეს */
+            height: 98vh;    /* მაქსიმალურად გაწელილია სიმაღლეში */
+            z-index: 1;
+        }
+
+        .character-container img {
+            height: 100%;
+            width: auto;
+            object-fit: contain;
+            /* ლურჯი ბზინვარება სკინს */
+            filter: drop-shadow(0 0 30px rgba(37, 99, 235, 0.3));
+            /* ზემოთ ოდნავ ქრება */
+            mask-image: linear-gradient(to top, black 85%, transparent 100%);
+            pointer-events: none;
+        }
+
+        h1 { font-size: 28px; margin-bottom: 12px; font-weight: bold; color: #fff; }
+        p { color: rgba(255,255,255,0.5); font-size: 15px; margin-bottom: 35px; line-height: 1.5; }
+        
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { 
+            color: #2563eb; 
+            font-size: 12px; 
+            display: block; 
+            margin-bottom: 10px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+        
+        input[type="password"] { 
+            width: 100%; 
+            padding: 18px; 
+            background: #13141f; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            border-radius: 12px; 
+            color: #fff; 
+            font-size: 16px; 
+            transition: 0.3s;
+        }
+        input[type="password"]:focus { 
+            border-color: #2563eb; 
+            background: #1a1c26; 
+        }
+        
+        .btn-active { 
+            width: 100%; 
+            padding: 18px; 
+            background: #2563eb; 
+            border: none; 
+            border-radius: 12px; 
+            color: #fff; 
+            font-size: 17px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 10px; 
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+        }
+        .btn-active:hover { 
+            background: #1d4ed8; 
+            transform: translateY(-2px); 
+        }
+
+        .gender-container { display: flex; gap: 12px; margin-bottom: 20px; }
+        
+        .gender-box { 
+            flex: 1; 
+            padding: 22px; 
+            background: #1a1c26; 
+            border: 2px solid transparent; 
+            border-radius: 12px; 
+            color: rgba(255,255,255,0.4); 
+            font-size: 16px; 
+            text-align: center; 
+            cursor: pointer; 
+            transition: 0.3s;
+        }
+        .gender-box.selected { 
+            border-color: #2563eb; 
+            background: rgba(37, 99, 235, 0.1); 
+            color: #fff; 
+            box-shadow: 0 0 15px rgba(37, 99, 235, 0.2);
+        }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div id="step1">
+            <h1>რეგისტრაცია</h1>
+            <p>მოგესალმებით Eclipse Role Play-ზე! შეიყვანეთ პაროლი გასაგრძელებლად.</p>
+            <div class="input-group">
+                <label>პაროლი</label>
+                <input type="password" id="reg_pass" placeholder="••••••••••••••••" maxlength="32">
+            </div>
+            <button class="btn-active" onclick="nextStep()">გაგრძელება</button>
+        </div>
+
+        <div id="step2" class="hidden">
+            <h1>სქესის არჩევა</h1>
+            <p>აირჩიეთ თქვენი პერსონაჟის სქესი.</p>
+            <div class="gender-container">
+                <div class="gender-box" id="m_btn" onclick="setSex(1)">კაცი</div>
+                <div class="gender-box" id="f_btn" onclick="setSex(2)">ქალი</div>
+            </div>
+            <button class="btn-active" onclick="finish()">დაწყება</button>
+        </div>
+    </div>
+
+    <div class="character-container">
+        <img src="gtav.png" alt="Character">
+    </div>
+
+    <script>
+        let myPass = "";
+        let mySex = 0;
+
+        function nextStep() {
+            myPass = document.getElementById("reg_pass").value;
+            if (myPass.length < 4) return alert("პაროლი მოკლეა!");
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+        }
+
+        function setSex(val) {
+            mySex = val;
+            document.getElementById('m_btn').classList.remove('selected');
+            document.getElementById('f_btn').classList.remove('selected');
+            
+            if(val === 1) document.getElementById('m_btn').classList.add('selected');
+            else document.getElementById('f_btn').classList.add('selected');
+        }
+
+        function finish() {
+            if (mySex === 0) return alert("აირჩიეთ სქესი!");
+            if (typeof cef !== 'undefined') {
+                cef.emit("OnRegisterSubmit", myPass, mySex);
+            } else {
+                alert("Done!\nPassword: " + myPass + "\nSex: " + mySex);
+            }
+        }
+    </script>
+</body>
+</html>
